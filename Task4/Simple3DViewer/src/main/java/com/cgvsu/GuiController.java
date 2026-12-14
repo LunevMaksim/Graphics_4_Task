@@ -1,5 +1,6 @@
 package com.cgvsu;
 
+import com.cgvsu.render_engine.MeshProcessor;
 import com.cgvsu.render_engine.RenderEngine;
 import javafx.fxml.FXML;
 import javafx.animation.Animation;
@@ -79,7 +80,9 @@ public class GuiController {
 
         try {
             String fileContent = Files.readString(fileName);
-            mesh = ObjReader.read(fileContent);
+            Model loadedModel = ObjReader.read(fileContent);
+            MeshProcessor.prepareForRender(loadedModel);
+            mesh = loadedModel;
             // todo: обработка ошибок
         } catch (IOException exception) {
 
