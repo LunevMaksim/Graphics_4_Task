@@ -1,54 +1,52 @@
 <?xml version="1.0" encoding="UTF-8"?>
-
-<?import javafx.scene.control.MenuBar?>
-<?import javafx.scene.control.Menu?>
-<?import javafx.scene.control.MenuItem?>
-<?import javafx.scene.input.KeyCodeCombination?>
-<?import javafx.scene.layout.AnchorPane?>
 <?import javafx.scene.canvas.Canvas?>
-
-<AnchorPane fx:id="anchorPane" xmlns:fx="http://javafx.com/fxml" fx:controller="com.cgvsu.GuiController">
-    <MenuBar>
-        <Menu mnemonicParsing="false" text="File">
-            <MenuItem mnemonicParsing="false" onAction="#onOpenModelMenuItemClick" text="Load Model">
-            <accelerator>
-                <KeyCodeCombination alt="UP" control="DOWN" meta="UP" shift="UP" shortcut="UP" code="F"/>
-            </accelerator>
-            </MenuItem>
-        </Menu>
-        <Menu mnemonicParsing="false" text="Camera Options">
-            <MenuItem mnemonicParsing="false" onAction="#handleCameraForward" text="Forward">
-                <accelerator>
-                    <KeyCodeCombination alt="UP" control="UP" meta="UP" shift="UP" shortcut="UP" code="UP"/>
-                </accelerator>
-            </MenuItem>
-            <MenuItem mnemonicParsing="false" onAction="#handleCameraBackward" text="Backward">
-                <accelerator>
-                    <KeyCodeCombination alt="UP" control="UP" meta="UP" shift="UP" shortcut="UP" code="DOWN"/>
-                </accelerator>
-            </MenuItem>
-            <MenuItem mnemonicParsing="false" onAction="#handleCameraLeft" text="Left">
-                <accelerator>
-                    <KeyCodeCombination alt="UP" control="UP" meta="UP" shift="UP" shortcut="UP" code="LEFT"/>
-                </accelerator>
-            </MenuItem>
-            <MenuItem mnemonicParsing="false" onAction="#handleCameraRight" text="Right">
-                <accelerator>
-                    <KeyCodeCombination alt="UP" control="UP" meta="UP" shift="UP" shortcut="UP" code="RIGHT"/>
-                </accelerator>
-            </MenuItem>
-            <MenuItem mnemonicParsing="false" onAction="#handleCameraUp" text="Up">
-                <accelerator>
-                    <KeyCodeCombination alt="UP" control="UP" meta="UP" shift="UP" shortcut="UP" code="W"/>
-                </accelerator>
-            </MenuItem>
-            <MenuItem mnemonicParsing="false" onAction="#handleCameraDown" text="Down">
-                <accelerator>
-                    <KeyCodeCombination alt="UP" control="UP" meta="UP" shift="UP" shortcut="UP" code="S"/>
-                </accelerator>
-            </MenuItem>
-        </Menu>
-    </MenuBar>
-
-    <Canvas fx:id="canvas" width="1600" height="870" AnchorPane.topAnchor="30.0"/>
-</AnchorPane>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+<BorderPane xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.cgvsu.GuiController" stylesheets="@style.css">
+    <top>
+        <MenuBar>
+            <Menu text="Файл">
+                <MenuItem text="Открыть…" accelerator="Ctrl+O" onAction="#open"/>
+                <MenuItem text="Сохранить как…" accelerator="Ctrl+Shift+S" onAction="#saveAs"/>
+                <SeparatorMenuItem/>
+                <MenuItem text="Выход" onAction="#exit"/>
+            </Menu>
+            <Menu text="Камера">
+                <MenuItem text="Вперёд" accelerator="Up" onAction="#forward"/>
+                <MenuItem text="Назад" accelerator="Down" onAction="#backward"/>
+                <MenuItem text="Влево" accelerator="Left" onAction="#left"/>
+                <MenuItem text="Вправо" accelerator="Right" onAction="#right"/>
+                <MenuItem text="Вверх" accelerator="W" onAction="#up"/>
+                <MenuItem text="Вниз" accelerator="S" onAction="#down"/>
+            </Menu>
+        </MenuBar>
+    </top>
+    <left>
+        <VBox styleClass="panel" prefWidth="190" spacing="14">
+            <Label text="СЦЕНА" styleClass="section"/>
+            <Button text="Открыть OBJ…" onAction="#open" maxWidth="Infinity"/>
+            <Label fx:id="fileName" text="Нет модели" wrapText="true"/>
+        </VBox>
+    </left>
+    <center>
+        <StackPane fx:id="viewport" styleClass="viewport">
+            <Canvas fx:id="canvas" managed="false"/>
+            <Label fx:id="hint" text="Откройте модель  ·  Ctrl + O" styleClass="muted"/>
+        </StackPane>
+    </center>
+    <right>
+        <VBox styleClass="panel" prefWidth="230" spacing="16">
+            <Label text="ИСХОДНАЯ МОДЕЛЬ" styleClass="section"/>
+            <Label fx:id="stats" text="Нет данных" lineSpacing="9" wrapText="true"/>
+            <Separator/>
+            <Label text="ОТОБРАЖЕНИЕ" styleClass="section"/>
+            <CheckBox text="Сетка" disable="true"/>
+            <CheckBox text="Текстуры" disable="true"/>
+            <CheckBox text="Освещение" disable="true"/>
+            <Label text="Режимы пока недоступны" styleClass="muted" wrapText="true"/>
+        </VBox>
+    </right>
+    <bottom>
+        <Label fx:id="status" text="Готово" maxWidth="Infinity" styleClass="status"/>
+    </bottom>
+</BorderPane>

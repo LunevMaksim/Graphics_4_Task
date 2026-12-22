@@ -1,66 +1,38 @@
 package com.cgvsu.objreader;
 
-import com.cgvsu.math.Vector3f;
-import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
-
-import java.util.ArrayList;
-import java.util.Arrays;
+import java.util.List;
+import static org.junit.jupiter.api.Assertions.*;
 
 class ObjReaderTest {
+    private static final String POINTS = "v 0 0 0\nv 1 0 0\nv 0 1 0\n";
 
-    @Test
-    public void testParseVertex01() {
-        ArrayList<String> wordsInLineWithoutToken = new ArrayList<>(Arrays.asList("1.01", "1.02", "1.03"));
-        Vector3f result = ObjReader.parseVertex(wordsInLineWithoutToken, 5);
-        Vector3f expectedResult = new Vector3f(1.01f, 1.02f, 1.03f);
-        Assertions.assertTrue(result.equals(expectedResult));
+    @Test void readsCoordinates() {
+        var vertex = ObjReader.parseVertex(List.of("1.01", "1.02", "1.03"), 5);
+        assertEquals(1.01f, vertex.x);
+        assertEquals(1.02f, vertex.y);
+        assertEquals(1.03f, vertex.z);
     }
 
-    @Test
-    public void testParseVertex02() {
-        ArrayList<String> wordsInLineWithoutToken = new ArrayList<>(Arrays.asList("1.01", "1.02", "1.03"));
-        Vector3f result = ObjReader.parseVertex(wordsInLineWithoutToken, 5);
-        Vector3f expectedResult = new Vector3f(1.01f, 1.02f, 1.10f);
-        Assertions.assertFalse(result.equals(expectedResult));
+    @Test void rejectsBadCoordinates() {
+        for (String row : List.of("v a b c", "v 1 2", "v 1 2 3 4", "v NaN 0 0", "vt x y", "# пусто"))
+            assertThrows(ObjReaderException.class, () -> ObjReader.read(row), row);
     }
 
-    @Test
-    public void testParseVertex03() {
-        ArrayList<String> wordsInLineWithoutToken = new ArrayList<>(Arrays.asList("ab", "o", "ba"));
-        try {
-            ObjReader.parseVertex(wordsInLineWithoutToken, 10);
-        } catch (ObjReaderException exception) {
-            String expectedError = "Error parsing OBJ file on line: 10. Failed to parse float value.";
-            Assertions.assertEquals(expectedError, exception.getMessage());
-        }
+    @Test void handlesCommentsAndRelativeIndices() {
+        var model = ObjReader.read(POINTS + "  f   -3 -2 -1 # грань");
+        assertEquals(List.of(0, 1, 2), model.polygons.get(0).getVertexIndices());
     }
 
-    @Test
-    public void testParseVertex04() {
-        ArrayList<String> wordsInLineWithoutToken = new ArrayList<>(Arrays.asList("1.0", "2.0"));
-        try {
-            ObjReader.parseVertex(wordsInLineWithoutToken, 10);
-        } catch (ObjReaderException exception) {
-            String expectedError = "Error parsing OBJ file on line: 10. Too few vertex arguments.";
-            Assertions.assertEquals(expectedError, exception.getMessage());
-        }
+    @Test void acceptsFaceBeforeVertices() {
+        var model = ObjReader.read("f 1 2 3\n" + POINTS);
+        assertEquals(1, model.polygons.size());
     }
 
-    @Test
-    public void testParseVertex05() {
-        // АГААА! Вот тест, который говорит, что у метода нет проверки на более, чем 3 числа
-        // А такой случай лучше не игнорировать, а сообщать пользователю, что у него что-то не так
-        // ассерт, чтобы не забыть про тест:
-        Assertions.assertTrue(false);
-
-
-        ArrayList<String> wordsInLineWithoutToken = new ArrayList<>(Arrays.asList("1.0", "2.0", "3.0", "4.0"));
-        try {
-            ObjReader.parseVertex(wordsInLineWithoutToken, 10);
-        } catch (ObjReaderException exception) {
-            String expectedError = "";
-            Assertions.assertEquals(expectedError, exception.getMessage());
+    @Test void reportsLineOfInvalidFace() {
+        for (String face : List.of("1 2", "0 2 3", "1 2 4", "1 2 -4", "1/ 2 3", "1//1 2 3", "1/1 2 3")) {
+            var error = assertThrows(ObjReaderException.class, () -> ObjReader.read(POINTS + "f " + face));
+            assertTrue(error.getMessage().contains("Строка 4"));
         }
     }
 }
