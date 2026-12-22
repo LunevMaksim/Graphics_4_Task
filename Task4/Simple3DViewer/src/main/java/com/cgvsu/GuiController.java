@@ -5,11 +5,12 @@ import com.cgvsu.objreader.ObjReader;
 import com.cgvsu.objreader.ObjReaderException;
 import com.cgvsu.objwriter.ObjWriter;
 import com.cgvsu.render_engine.Camera;
-import com.cgvsu.render_engine.MeshProcessor;
+import javafx.scene.control.ListView;
 import com.cgvsu.render_engine.RenderEngine;
 import javafx.fxml.FXML;
 import javafx.scene.canvas.Canvas;
 import javafx.scene.control.Alert;
+import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.layout.StackPane;
 import javafx.stage.FileChooser;
@@ -20,17 +21,22 @@ import java.nio.file.Files;
 import java.util.Locale;
 
 public class GuiController {
+    @FXML private Button removeButton;
     @FXML private StackPane viewport;
     @FXML private Canvas canvas;
-    @FXML private Label fileName, stats, status, hint;
+    @FXML private Label stats, status, hint;
+    @FXML private ListView<SceneManager.Item> modelList;
 
-    private Model original;
+    private final SceneManager scene = new SceneManager();
     private Model preview;
     private final Camera camera = new Camera(new Vector3f(0, 0, 100),
             new Vector3f(0, 0, 0), 1, 1, 0.01f, 100);
 
     @FXML
     private void initialize() {
+        removeButton.disableProperty().bind(modelList.getSelectionModel().selectedItemProperty().isNull());
+        modelList.getSelectionModel().selectedItemProperty().addListener(
+                (observable, previous, current) -> showStats(current));
         canvas.widthProperty().bind(viewport.widthProperty());
         canvas.heightProperty().bind(viewport.heightProperty());
         canvas.widthProperty().addListener(observable -> redraw());
@@ -54,48 +60,72 @@ public class GuiController {
 
     @FXML
     private void open() {
-        File file = chooser("Открыть модель").showOpenDialog(canvas.getScene().getWindow());
-        if (file == null) return;
-        try {
-            load(file);
-        } catch (IOException | ObjReaderException e) {
-            error("Не удалось открыть модель", e.getMessage());
+        var files = chooser("Добавить модели").showOpenMultipleDialog(canvas.getScene().getWindow());
+        if (files == null) return;
+        int before = modelList.getItems().size();
+        for (File file : files) {
+            try {
+                scene.add(file.getName(), readModel(file));
+            } catch (IOException | ObjReaderException e) {
+                error("Не удалось открыть " + file.getName(), e.getMessage());
+            }
         }
+        int count = scene.items().size();
+        if (count > before) refreshScene(count - 1);
     }
 
-    void load(File file) throws IOException {
+    private Model readModel(File file) throws IOException {
         String text;
         try {
             text = Files.readString(file.toPath());
         } catch (java.nio.charset.MalformedInputException e) {
             text = Files.readString(file.toPath(), java.nio.charset.Charset.forName("windows-1251"));
         }
-        Model model = ObjReader.read(text);
-        // MeshProcessor заменяет полигоны и нормали. Сохраняем исходную модель для экспорта.
-        Model display = new Model();
-        display.vertices = model.vertices;
-        display.textureVertices = model.textureVertices;
-        display.polygons = model.polygons;
-        MeshProcessor.prepareForRender(display);
+        return ObjReader.read(text);
+    }
 
-        original = model;
-        preview = display;
-        fileName.setText(file.getName());
-        stats.setText("Вершины   " + model.vertices.size() + "\nПолигоны   " + model.polygons.size()
-                + "\nНормали   " + model.normals.size() + "\nТекстурные координаты   " + model.textureVertices.size());
-        hint.setVisible(false);
-        status.setText("Открыт файл  ·  " + file.getName());
+    private void refreshScene(int index) {
+        modelList.getItems().setAll(scene.items());
+        if (index >= 0) {
+            modelList.getSelectionModel().select(index);
+            modelList.scrollTo(index);
+        } else {
+            showStats(null);
+        }
+        hint.setVisible(index < 0);
+        preview = scene.buildPreview();
         redraw();
     }
 
     @FXML
+    private void removeModel() {
+        int index = modelList.getSelectionModel().getSelectedIndex();
+        if (index < 0) return;
+        scene.remove(index);
+        refreshScene(Math.min(index, scene.items().size() - 1));
+    }
+
+    private void showStats(SceneManager.Item item) {
+        if (item == null) {
+            stats.setText("Нет данных");
+            status.setText("Выберите или добавьте модель");
+            return;
+        }
+        Model model = item.model();
+        status.setText("На сцене: " + modelList.getItems().size() + "   ·   Выбрано: " + item.name());
+        stats.setText("Вершины   " + model.vertices.size() + "\nПолигоны   " + model.polygons.size()
+                + "\nНормали   " + model.normals.size() + "\nТекстурные координаты   " + model.textureVertices.size());
+    }
+
+    @FXML
     private void saveAs() {
-        if (original == null) {
-            error("Нет модели", "Сначала откройте OBJ-файл.");
+        var selected = modelList.getSelectionModel().getSelectedItem();
+        if (selected == null) {
+            error("Нет модели", "Выберите модель в списке сцены.");
             return;
         }
         FileChooser dialog = chooser("Сохранить модель как");
-        dialog.setInitialFileName("copy-" + fileName.getText());
+        dialog.setInitialFileName("copy-" + selected.name());
         File file = dialog.showSaveDialog(canvas.getScene().getWindow());
         if (file == null) return;
         if (!file.getName().toLowerCase(Locale.ROOT).endsWith(".obj")) {
@@ -106,7 +136,7 @@ public class GuiController {
             }
         }
         try {
-            Files.writeString(file.toPath(), ObjWriter.write(original));
+            Files.writeString(file.toPath(), ObjWriter.write(selected.model()));
             status.setText("Сохранено  ·  " + file.getName());
         } catch (IOException e) {
             error("Не удалось сохранить модель", e.getMessage());

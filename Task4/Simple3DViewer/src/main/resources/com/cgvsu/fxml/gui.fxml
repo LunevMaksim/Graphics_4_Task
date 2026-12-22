@@ -6,7 +6,7 @@
     <top>
         <MenuBar>
             <Menu text="Файл">
-                <MenuItem text="Открыть…" accelerator="Ctrl+O" onAction="#open"/>
+                <MenuItem text="Добавить модели…" accelerator="Ctrl+O" onAction="#open"/>
                 <MenuItem text="Сохранить как…" accelerator="Ctrl+Shift+S" onAction="#saveAs"/>
                 <SeparatorMenuItem/>
                 <MenuItem text="Выход" onAction="#exit"/>
@@ -24,8 +24,10 @@
     <left>
         <VBox styleClass="panel" prefWidth="190" spacing="14">
             <Label text="СЦЕНА" styleClass="section"/>
-            <Button text="Открыть OBJ…" onAction="#open" maxWidth="Infinity"/>
-            <Label fx:id="fileName" text="Нет модели" wrapText="true"/>
+            <Button text="Добавить OBJ…" onAction="#open" maxWidth="Infinity"/>
+            <ListView fx:id="modelList" VBox.vgrow="ALWAYS" minHeight="60" prefWidth="156"/>
+            <Button text="Убрать со сцены" onAction="#removeModel" maxWidth="Infinity"
+                    fx:id="removeButton"/>
         </VBox>
     </left>
     <center>
@@ -36,7 +38,7 @@
     </center>
     <right>
         <VBox styleClass="panel" prefWidth="230" spacing="16">
-            <Label text="ИСХОДНАЯ МОДЕЛЬ" styleClass="section"/>
+            <Label text="АКТИВНАЯ МОДЕЛЬ" styleClass="section"/>
             <Label fx:id="stats" text="Нет данных" lineSpacing="9" wrapText="true"/>
             <Separator/>
             <Label text="ОТОБРАЖЕНИЕ" styleClass="section"/>
