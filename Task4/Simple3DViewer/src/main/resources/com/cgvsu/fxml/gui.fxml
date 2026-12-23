@@ -11,6 +11,10 @@
                 <SeparatorMenuItem/>
                 <MenuItem text="Выход" onAction="#exit"/>
             </Menu>
+            <Menu text="Правка">
+                <MenuItem text="Удалить вершину…" onAction="#removeVertex"/>
+                <MenuItem text="Удалить полигон…" onAction="#removePolygon"/>
+            </Menu>
             <Menu text="Камера">
                 <MenuItem text="Вперёд" accelerator="Up" onAction="#forward"/>
                 <MenuItem text="Назад" accelerator="Down" onAction="#backward"/>

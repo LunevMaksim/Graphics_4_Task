@@ -12,6 +12,7 @@ import javafx.scene.canvas.Canvas;
 import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
+import javafx.scene.control.TextInputDialog;
 import javafx.scene.layout.StackPane;
 import javafx.stage.FileChooser;
 import javax.vecmath.Vector3f;
@@ -115,6 +116,58 @@ public class GuiController {
         status.setText("На сцене: " + modelList.getItems().size() + "   ·   Выбрано: " + item.name());
         stats.setText("Вершины   " + model.vertices.size() + "\nПолигоны   " + model.polygons.size()
                 + "\nНормали   " + model.normals.size() + "\nТекстурные координаты   " + model.textureVertices.size());
+    }
+
+    @FXML
+    private void removeVertex() {
+        editModel(true);
+    }
+
+    @FXML
+    private void removePolygon() {
+        editModel(false);
+    }
+
+    private void editModel(boolean vertex) {
+        var selected = modelList.getSelectionModel().getSelectedItem();
+        if (selected == null) {
+            error("Нет активной модели", "Выберите модель в списке сцены.");
+            return;
+        }
+        Model model = selected.model();
+        int count = vertex ? model.vertices.size() : model.polygons.size();
+        if (count == 0) {
+            error("Удаление невозможно", "В модели нет полигонов.");
+            return;
+        }
+
+        TextInputDialog dialog = new TextInputDialog();
+        dialog.initOwner(canvas.getScene().getWindow());
+        dialog.setTitle(vertex ? "Удалить вершину" : "Удалить полигон");
+        dialog.setHeaderText(selected.name() + (vertex
+                ? "\nСвязанные полигоны тоже будут удалены."
+                : "\nНомер по порядку граней в модели до триангуляции."));
+        dialog.setContentText("Номер от 1 до " + count + ":");
+        var input = dialog.showAndWait();
+        if (input.isEmpty()) return;
+
+        int before = model.polygons.size();
+        try {
+            int number = Integer.parseInt(input.get().trim());
+            if (vertex) ModelEditor.removeVertex(model, number);
+            else ModelEditor.removePolygon(model, number);
+        } catch (NumberFormatException e) {
+            error("Неверный номер", "Введите целое число от 1 до " + count + ".");
+            return;
+        } catch (IllegalArgumentException e) {
+            error("Удаление невозможно", e.getMessage());
+            return;
+        }
+        preview = scene.buildPreview();
+        redraw();
+        showStats(selected);
+        status.setText(selected.name() + (vertex ? " · Вершина удалена" : "")
+                + " · Удалено полигонов: " + (before - model.polygons.size()));
     }
 
     @FXML
