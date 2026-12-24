@@ -20,12 +20,14 @@ import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.util.Locale;
+import java.util.List;
+import javafx.scene.input.TransferMode;
 
 public class GuiController {
-    @FXML private Button removeButton;
+    @FXML private Button removeButton, saveButton;
     @FXML private StackPane viewport;
     @FXML private Canvas canvas;
-    @FXML private Label stats, status, hint;
+    @FXML private Label stats, status, hint, sceneStats;
     @FXML private ListView<SceneManager.Item> modelList;
 
     private final SceneManager scene = new SceneManager();
@@ -36,12 +38,30 @@ public class GuiController {
     @FXML
     private void initialize() {
         removeButton.disableProperty().bind(modelList.getSelectionModel().selectedItemProperty().isNull());
+        saveButton.disableProperty().bind(removeButton.disableProperty());
         modelList.getSelectionModel().selectedItemProperty().addListener(
                 (observable, previous, current) -> showStats(current));
+        viewport.setOnDragOver(event -> {
+            if (event.getDragboard().hasFiles()) event.acceptTransferModes(TransferMode.COPY);
+            event.consume();
+        });
+        viewport.setOnDragDropped(event -> {
+            var files = List.copyOf(event.getDragboard().getFiles());
+            event.setDropCompleted(!files.isEmpty());
+            event.consume();
+            if (!files.isEmpty()) javafx.application.Platform.runLater(() -> addFiles(files));
+        });
         canvas.widthProperty().bind(viewport.widthProperty());
         canvas.heightProperty().bind(viewport.heightProperty());
         canvas.widthProperty().addListener(observable -> redraw());
         canvas.heightProperty().addListener(observable -> redraw());
+    }
+
+    private void updatePreview() {
+        preview = scene.buildPreview();
+        sceneStats.setText("Модели   " + modelList.getItems().size()
+                + "\nТреугольники   " + preview.polygons.size());
+        redraw();
     }
 
     private void redraw() {
@@ -62,9 +82,16 @@ public class GuiController {
     @FXML
     private void open() {
         var files = chooser("Добавить модели").showOpenMultipleDialog(canvas.getScene().getWindow());
-        if (files == null) return;
+        if (files != null) addFiles(files);
+    }
+
+    void addFiles(List<File> files) {
         int before = modelList.getItems().size();
         for (File file : files) {
+            if (!file.isFile() || !file.getName().toLowerCase(Locale.ROOT).endsWith(".obj")) {
+                error("Неверный формат", "Выберите файл OBJ вместо " + file.getName());
+                continue;
+            }
             try {
                 scene.add(file.getName(), readModel(file));
             } catch (IOException | ObjReaderException e) {
@@ -94,8 +121,7 @@ public class GuiController {
             showStats(null);
         }
         hint.setVisible(index < 0);
-        preview = scene.buildPreview();
-        redraw();
+        updatePreview();
     }
 
     @FXML
@@ -163,8 +189,7 @@ public class GuiController {
             error("Удаление невозможно", e.getMessage());
             return;
         }
-        preview = scene.buildPreview();
-        redraw();
+        updatePreview();
         showStats(selected);
         status.setText(selected.name() + (vertex ? " · Вершина удалена" : "")
                 + " · Удалено полигонов: " + (before - model.polygons.size()));

@@ -29,7 +29,9 @@
         <VBox styleClass="panel" prefWidth="190" spacing="14">
             <Label text="СЦЕНА" styleClass="section"/>
             <Button text="Добавить OBJ…" onAction="#open" maxWidth="Infinity"/>
-            <ListView fx:id="modelList" VBox.vgrow="ALWAYS" minHeight="60" prefWidth="156"/>
+            <ListView fx:id="modelList" VBox.vgrow="ALWAYS" minHeight="60" prefWidth="156">
+                <placeholder><Label text="Нет моделей" styleClass="muted"/></placeholder>
+            </ListView>
             <Button text="Убрать со сцены" onAction="#removeModel" maxWidth="Infinity"
                     fx:id="removeButton"/>
         </VBox>
@@ -37,19 +39,17 @@
     <center>
         <StackPane fx:id="viewport" styleClass="viewport">
             <Canvas fx:id="canvas" managed="false"/>
-            <Label fx:id="hint" text="Откройте модель  ·  Ctrl + O" styleClass="muted"/>
+            <Label fx:id="hint" wrapText="true" alignment="CENTER" textAlignment="CENTER" text="Перетащите OBJ сюда или нажмите Ctrl + O" styleClass="muted"/>
         </StackPane>
     </center>
     <right>
         <VBox styleClass="panel" prefWidth="230" spacing="16">
             <Label text="АКТИВНАЯ МОДЕЛЬ" styleClass="section"/>
             <Label fx:id="stats" text="Нет данных" lineSpacing="9" wrapText="true"/>
+            <Button text="Сохранить как…" onAction="#saveAs" maxWidth="Infinity" fx:id="saveButton"/>
             <Separator/>
-            <Label text="ОТОБРАЖЕНИЕ" styleClass="section"/>
-            <CheckBox text="Сетка" disable="true"/>
-            <CheckBox text="Текстуры" disable="true"/>
-            <CheckBox text="Освещение" disable="true"/>
-            <Label text="Режимы пока недоступны" styleClass="muted" wrapText="true"/>
+            <Label text="ВСЯ СЦЕНА" styleClass="section"/>
+            <Label fx:id="sceneStats" text="Модели   0&#10;Треугольники   0" lineSpacing="9" wrapText="true"/>
         </VBox>
     </right>
     <bottom>

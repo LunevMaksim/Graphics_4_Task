@@ -5,6 +5,7 @@ import javafx.fxml.FXMLLoader;
 import javafx.scene.Scene;
 import javafx.stage.Stage;
 import java.io.IOException;
+import java.io.File;
 
 public class Simple3DViewer extends Application {
     @Override
@@ -15,6 +16,8 @@ public class Simple3DViewer extends Application {
         stage.setMinHeight(480);
         stage.setTitle("3D Viewer");
         stage.show();
+        GuiController controller = loader.getController();
+        controller.addFiles(getParameters().getRaw().stream().map(File::new).toList());
     }
 
     public static void main(String[] args) {
